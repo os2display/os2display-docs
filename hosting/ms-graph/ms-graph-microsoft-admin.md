@@ -1,89 +1,88 @@
-# Microsoft 365 administrator guide: OS2display Graph calendar feed
+# Microsoft 365-administratorvejledning: OS2display Graph-kalenderfeed
 
-This guide is for the Microsoft Entra ID and Exchange Online administrators who prepare an
-application for OS2display's **MS Graph kalender** feed. 
+Denne vejledning er til administratorer af Microsoft Entra ID og Exchange Online, som klargør en
+applikation til OS2displays **MS Graph kalender**-feed.
 
-The feed reads room calendars for display. It uses application authentication.
+## 1. Klargør udvælgelsen af lokaler
 
+1. Vælg eller opret en Entra-gruppe, der indeholder de lokalepostkasser, som skal være tilgængelige
+   i OS2display. Hvis muligt, bør gruppen kun bruges til disse lokaler.
+2. Tilføj lokalepostkasseobjekterne som **direkte medlemmer**. Medlemmer af indlejrede grupper
+   medtages ikke.
+3. Kontrollér, at lokalerne vises i Microsoft Graphs lokalkatalog, og at deres medlemsværdier for
+   `mail` stemmer overens med lokalernes e-mailadresser i kataloget. Kontrollér, at hvert brugermedlem har
+   en ikke-tom `mail`-værdi: Hvis blot ét brugermedlem mangler en læsbar mailværdi, mislykkes hele
+   lokaleopslaget.
+4. Notér gruppens **Object ID** (et GUID) fra Entra ID. Det er ikke gruppens navn eller e-mailadresse.
 
-The selection group determines which rooms editors can select, **not** which mailboxes the app is
-authorized to read. Group and room-directory read permissions also expose directory information
-beyond that group; Exchange mailbox scoping does not narrow those directory permissions.
+Gruppen må gerne være tom, men så tilbyder OS2display ingen lokaler.
 
-## 1. Prepare room selection
+## 2. Registrér applikationen
 
-1. Choose or create an Entra group containing the room mailboxes to expose in OS2display. Keep the
-   group dedicated to these rooms where practical.
-2. Add the room mailbox objects as **direct members**. Nested group members are not expanded.
-3. Check that the rooms appear in the Microsoft Graph room directory and that their member `mail`
-   values match the room directory email addresses. Confirm each user member has a nonempty `mail`:
-   a single user member without a readable mail value causes the whole room lookup to fail.
-4. Record the group's **Object ID** (a GUID) from Entra ID. This is not the group name or email.
+1. Åbn [Microsoft Entra admin center](https://entra.microsoft.com/), og gå til **Identity →
+   Applications → App registrations → New registration**.
+2. Giv applikationen et genkendeligt navn, f.eks. `OS2display calendar feed`. Hvis den kun skal
+   bruges i organisationen, skal du vælge **Accounts in this organizational directory only**. Dette
+   feed kræver ingen redirect URI.
+3. Notér **Directory (tenant) ID** og **Application (client) ID** fra siden Overview.
+4. Gå til **Certificates & secrets → Client secrets**, og opret en hemmelighed. Gem dens **Value**
+   sikkert, når den oprettes. Det er ikke dens **Secret ID**, og værdien kan ikke ses igen senere.
+5. Notér udløbsdatoen, og udpeg en ansvarlig for rotation. Feedet understøtter i øjeblikket en
+   client secret, ikke godkendelse med certifikat eller managed identity.
 
-The group can be empty, but then OS2display offers no rooms.
+Aktivér ikke public-client flows, og opret ikke en brugeradgangskode til dette feed. Beskyt
+client secret som en adgangskode; send den aldrig i almindelig e-mail, supportsager, kildekode eller
+logs.
 
-## 2. Register the application
+## 3. Tildel Microsoft Graph-rettigheder
 
-1. In the [Microsoft Entra admin center](https://entra.microsoft.com/), open **Identity → Applications
-   → App registrations → New registration**.
-2. Give it a recognizable name, such as `OS2display calendar feed`. For a deployment within your
-   organization, select **Accounts in this organizational directory only**. No redirect URI is
-   needed for this feed.
-3. Record the **Directory (tenant) ID** and **Application (client) ID** on the Overview page.
-4. Under **Certificates & secrets → Client secrets**, create a secret. Record the **Value** securely
-   when it is created; it is not the **Secret ID** and cannot be viewed again later.
-5. Record the expiry date and assign an owner for rotation. This feed currently supports a client
-   secret, not certificate or managed-identity authentication.
+Gå til **API permissions → Add a permission → Microsoft Graph → Application permissions** i
+applikationsregistreringen, og tilføj:
 
-Do not enable public-client flows or create a user/password for this feed. Protect the secret like
-a password; never send it in ordinary email, tickets, source code or logs.
-
-## 3. Grant Microsoft Graph permissions
-
-In the app registration, open **API permissions → Add a permission → Microsoft Graph → Application
-permissions**, and add:
-
-| Application permission | Why |
+| Applikationsrettighed | Formål |
 | --- | --- |
-| `GroupMember.Read.All` | Read the configured group's direct membership. |
-| `User.ReadBasic.All` | Read user members' basic properties, including `mail` and `displayName`. |
-| `Place.Read.All` | Read the room directory. |
+| `GroupMember.Read.All` | Læse den konfigurerede gruppes direkte medlemmer. |
+| `User.ReadBasic.All` | Læse brugermedlemmers grundlæggende egenskaber, herunder `mail` og `displayName`. |
+| `Place.Read.All` | Læse lokalerne i kataloget. |
 
-Choose **Grant admin consent** and verify that consent is granted. These are **application**, not
-delegated, permissions. The feed does not require `Calendars.ReadWrite` or other write permissions.
+Vælg **Grant admin consent**, og kontrollér, at samtykket er givet. Det skal være
+**applikationsrettigheder**, ikke delegerede rettigheder. Feedet kræver ikke `Calendars.ReadWrite`
+eller andre skriverettigheder.
 
-For calendar access, use **one** of the following Exchange approaches. Coordinate with your
-Exchange administrator before granting a tenant-wide calendar permission:
+Brug **én** af følgende Exchange-metoder til kalenderadgang. Tal med Exchange-administratoren, før
+du giver en kalenderrettighed, der gælder for hele lejeren:
 
-- **Recommended: Exchange Online Application RBAC.** Grant the scoped Exchange role
-  `Application Calendars.Read` as described below. Do **not** also grant an unscoped Microsoft Graph
-  application `Calendars.Read` permission in Entra for this app: the two grants are additive, so
-  the Entra grant can bypass the RBAC scope.
-- **Existing application access policy:** If your organization uses the older Exchange application
-  access policies, grant the Microsoft Graph application permission `Calendars.Read`, grant admin
-  consent, and restrict it with an Exchange `RestrictAccess` policy covering the approved rooms.
-  Microsoft recommends Application RBAC for new configurations. Follow the
-  [Microsoft guidance](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac)
-  and verify the actual effective access; do not assume that a selection group is a security policy.
+- **Anbefalet: Exchange Online Application RBAC.** Tildel den afgrænsede Exchange-rolle
+  `Application Calendars.Read` som beskrevet nedenfor. Tildel **ikke** samtidig en uafgrænset
+  Microsoft Graph-applikationsrettighed `Calendars.Read` i Entra til denne app: Tildelingerne er
+  additive, så Entra-rettigheden kan omgå RBAC-afgrænsningen.
+- **Eksisterende application access policy:** Hvis organisationen bruger de ældre Exchange
+  application access policies, skal du tildele Microsoft Graph-applikationsrettigheden
+  `Calendars.Read`, give administratorsamtykke og begrænse adgangen med en Exchange
+  `RestrictAccess`-politik, der omfatter de godkendte lokaler. Microsoft anbefaler Application RBAC til
+  nye konfigurationer. Følg [Microsofts vejledning](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac),
+  og kontrollér den faktiske effektive adgang. Gå ikke ud fra, at en udvælgelsesgruppe fungerer som
+  en sikkerhedspolitik.
 
-Other existing Graph grants or Exchange role assignments may also broaden access. Review all
-effective grants, not just the permissions listed above.
+Andre eksisterende Graph-rettigheder eller Exchange-rolletildelinger kan også udvide adgangen.
+Gennemgå alle effektive tildelinger, ikke kun rettighederne ovenfor.
 
-## 4. Scope mailbox access with Exchange Application RBAC
+## 4. Afgræns postkasseadgang med Exchange Application RBAC
 
-The following is an example, not a command to run without adapting it. It requires the Exchange
-Online PowerShell module and suitable Exchange and Entra administrative roles. See Microsoft's
-[Application RBAC prerequisites and instructions](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac).
+Følgende er et eksempel, ikke en kommando, der skal køres uden tilpasning. Det kræver Exchange Online
+PowerShell-modulet samt passende administratorroller i Exchange og Entra. Se Microsofts
+[forudsætninger og vejledning til Application RBAC](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac).
 
-Decide how to identify **only** the approved room mailboxes. For example, an organization may
-reserve an unused Exchange custom attribute for this purpose. The example assumes that
-`CustomAttribute1` is already set to `OS2displayRoom` on precisely those room mailboxes. Do not
-overwrite an attribute used by another system. An appropriately managed administrative unit is
-another supported scope.
+Beslut, hvordan **kun** de godkendte lokalepostkasser skal identificeres. En organisation kan f.eks.
+reservere en ubrugt Exchange-tilpasset attribut til formålet. Eksemplet forudsætter, at
+`CustomAttribute1` allerede er sat til `OS2displayRoom` på netop de lokalepostkasser. Overskriv ikke
+en attribut, som et andet system bruger. En passende administreret administrativ enhed er også et
+understøttet afgrænsningsområde.
 
-In **Enterprise applications → your application → Properties**, obtain the **Object ID of the
-enterprise application's service principal**. It is different from the Object ID on the app
-registration. Use that service principal object ID and the application/client ID below:
+Gå til **Enterprise applications → your application → Properties**, og find **Object ID** for
+enterprise application's service principal. Det er et andet ID end **Object ID** på
+applikationsregistreringen. Brug service principalens Object ID og applikationens/clientens ID
+herunder:
 
 ```powershell
 Connect-ExchangeOnline
@@ -91,7 +90,7 @@ Connect-ExchangeOnline
 $appId = '<application-client-id>'
 $servicePrincipalId = '<enterprise-application-object-id>'
 
-# Inspect the proposed scope before assigning access.
+# Kontrollér det foreslåede afgrænsningsområde, før adgangen tildeles.
 Get-Recipient -Filter "CustomAttribute1 -eq 'OS2displayRoom'" |
     Format-Table Name, RecipientTypeDetails, PrimarySmtpAddress
 
@@ -104,34 +103,35 @@ New-ManagementRoleAssignment -App $servicePrincipalId `
     -CustomResourceScope "OS2display room calendars"
 ```
 
-Check for an existing Exchange service-principal pointer or scope before creating duplicates.
-Maintain the scope as rooms are added or removed; the selection group and Exchange scope must both
-include each intended room.
+Kontrollér, om der allerede findes en Exchange-service-principalreference eller et afgrænsningsområde,
+før du opretter dubletter. Vedligehold afgrænsningen, når lokaler tilføjes eller fjernes. Både
+udvælgelsesgruppen og Exchange-afgrænsningen skal omfatte hvert lokale, der skal bruges.
 
-Test an approved room and an unrelated mailbox:
+Test en godkendt lokalepostkasse og en uvedkommende postkasse:
 
 ```powershell
 Test-ServicePrincipalAuthorization -Identity $servicePrincipalId -Resource 'room@example.com'
 Test-ServicePrincipalAuthorization -Identity $servicePrincipalId -Resource 'outside@example.com'
 ```
 
-For `Application Calendars.Read`, expect `InScope` to be `True` for the room and `False` for the
-unrelated mailbox. **This cmdlet does not include permissions granted separately in Entra.** Inspect
-those grants and test actual Graph calendar reads with this app: an allowed room must succeed and
-an unrelated mailbox must be denied. Do not log access tokens, secrets or calendar content.
-Microsoft documents that Exchange authorization changes can take 30 minutes to two hours to
-propagate, even though the test cmdlet bypasses that cache.
+For `Application Calendars.Read` skal `InScope` være `True` for lokalet og `False` for den
+uvedkommende postkasse. **Denne cmdlet medregner ikke rettigheder, der er tildelt separat i Entra.**
+Gennemgå disse rettigheder, og test faktiske Graph-kalenderopslag med appen: Et godkendt lokale skal
+kunne læses, mens adgang til en uvedkommende postkasse skal afvises. Log ikke adgangstokens,
+hemmeligheder eller kalenderindhold. Microsoft oplyser, at ændringer i Exchange-godkendelse kan
+tage 30 minutter til to timer om at slå igennem, selvom test-cmdletten omgår denne cache.
 
-## 5. Decide what can appear on screens
+## 5. Beslut, hvad der må vises på skærme
 
-The feed reads event subjects and times. It substitutes `Optaget` for events marked `private`,
-subjects containing `Privat` (case-insensitive), and empty subjects. This is not a general
-data-loss-prevention or privacy guarantee; decide whether room-calendar subjects are appropriate
-for the intended screens.
+Feedet læser emner og tidspunkter for begivenheder. Det erstatter emnet med `Optaget` for
+begivenheder markeret som `private`, emner der indeholder `Privat` (uanset store/små bogstaver) og
+tomme emner. Dette er ikke en generel garanti for databeskyttelse eller privatliv. Vurdér, om
+emnerne i lokalkalenderne er passende til de påtænkte skærme.
 
-Exchange room mailboxes may remove subjects during calendar processing. If the organization
-explicitly approves showing actual subjects, review the existing settings before changing them.
-For example, the following affects how **future** invitations are processed for the specified room:
+Exchange-lokalepostkasser kan fjerne emner, når kalenderen behandler invitationer. Hvis organisationen
+udtrykkeligt godkender visning af de faktiske emner, skal de eksisterende indstillinger gennemgås,
+før de ændres. Følgende påvirker f.eks. behandlingen af **fremtidige** invitationer til det angivne
+lokale:
 
 ```powershell
 Get-CalendarProcessing -Identity 'room@example.com' |
@@ -140,49 +140,51 @@ Set-CalendarProcessing -Identity 'room@example.com' `
     -DeleteSubject $false -AddOrganizerToSubject $false
 ```
 
-The feed does not separately display the organizer. Existing events may need separate handling;
-validate the result with a test meeting rather than assuming old events are changed.
+Feedet viser ikke arrangøren separat. Eksisterende begivenheder kan kræve særskilt håndtering.
+Kontrollér resultatet med et testmøde i stedet for at antage, at ældre begivenheder ændres.
 
-## 6. Hand over and verify
+## 6. Overdrag oplysningerne, og kontrollér opsætningen
 
-Give the OS2display administrator these four values through an approved secure channel:
+Giv OS2display-administratoren følgende fire værdier via en godkendt sikker kanal:
 
-| OS2display feed-source field | Value |
+| Felt i OS2displays feedkilde | Værdi |
 | --- | --- |
-| Directory (tenant) ID | Entra directory tenant ID |
-| Application (client) ID | Application ID from the app registration |
-| Client Secret | Secret **value** |
-| M365 Group object ID | Object ID of the room selection group |
+| Directory (tenant) ID | Entra-katalogets tenant-ID |
+| Application (client) ID | Applikations-ID'et fra applikationsregistreringen |
+| Client Secret | Hemmelighedens **Value** |
+| M365 Group object ID | Object ID for gruppen, der bruges til at udvælge lokaler |
 
-The OS2display administrator creates an **MS Graph kalender** feed source, saves those values,
-selects the desired room(s) on a calendar slide, and checks that a known test meeting appears.
-Room selection and calendar access must both succeed. Test at least one approved room and confirm
-an unrelated mailbox is denied as described above.
+OS2display-administratoren opretter en **MS Graph kalender**-feedkilde, gemmer værdierne, vælger de
+ønskede lokaler på et kalenderslide og kontrollerer, at et kendt testmøde vises. Både
+lokaleudvælgelsen og kalenderadgangen skal fungere. Test mindst ét godkendt lokale, og bekræft, at
+adgang til en uvedkommende postkasse afvises som beskrevet ovenfor.
 
-Group/room discovery is cached for up to one hour, calendar data for five minutes by default, and
-tokens until shortly before expiry. Exchange authorization propagation may take longer. Coordinate
-cache clearing with the OS2display operator if necessary; see the
-[feed configuration guide](./ms-graph-feed.md).
+Resultater fra gruppe- og lokaleopslag gemmes i cachen i op til en time, kalenderdata som standard i
+fem minutter og tokens indtil kort før udløb. Ændringer i Exchange-godkendelse kan tage længere tid
+om at slå igennem.
+Aftal eventuel rydning af cache med OS2display-operatøren; se
+[vejledningen til feedkonfiguration](./ms-graph-feed.md).
 
-Rotate the secret before it expires: create a replacement, securely provide its value to the
-OS2display administrator, update the feed source, verify it works, then revoke the old secret.
-If a secret is exposed, revoke it promptly and follow the organization's incident procedure.
+Rotér hemmeligheden, før den udløber: Opret en erstatning, send dens værdi sikkert til
+OS2display-administratoren, opdatér feedkilden, kontrollér at den virker, og tilbagekald derefter
+den gamle hemmelighed. Hvis en hemmelighed bliver eksponeret, skal den tilbagekaldes hurtigt, og
+organisationens procedure for sikkerhedshændelser skal følges.
 
-## Troubleshooting
+## Fejlfinding
 
-| Symptom | Check |
+| Symptom | Kontrollér |
 | --- | --- |
-| Token request fails with `invalid_client` | Client ID, secret **value**, expiry and tenant ID. |
-| No rooms or room selection fails | Group object ID, direct membership, group/user/Places permissions and consent; check every user member's `mail` and room-directory membership. An empty group is valid but yields no rooms. |
-| Rooms appear but events fail with HTTP 403 | Calendar grant, effective Exchange scope, other policies and propagation. Verify an actual room calendar request. |
-| Meetings show `Optaget` | Check private sensitivity, the subject and room calendar-processing settings. |
-| Changes do not appear immediately | Check OS2display's token, membership and calendar caches and Exchange authorization propagation. |
-| HTTP 429 | Graph is throttling requests; the OS2display operator can increase the feed cache duration. |
+| Tokenforespørgsel mislykkes med `invalid_client` | Client ID, hemmelighedens **Value**, udløbsdato og tenant-ID. |
+| Ingen lokaler vises, eller lokaleopslaget mislykkes | Gruppens Object ID, direkte medlemskab, gruppe-/bruger-/Places-rettigheder og samtykke. Kontrollér `mail` for hvert brugermedlem og medlemskab i lokalkataloget. En tom gruppe er tilladt, men giver ingen lokaler. |
+| Lokaler vises, men kalenderopslag fejler med HTTP 403 | Kalenderrettighed, effektiv Exchange-afgrænsning, andre politikker og udbredelse af ændringer. Kontrollér et faktisk opslag i kalenderen for et lokale. |
+| Møder vises som `Optaget` | Kontrollér følsomhedsmarkeringen `private`, emnet og lokalekalenderens behandlingsindstillinger. |
+| Ændringer vises ikke med det samme | Kontrollér cachen for OS2displays tokens, gruppemedlemskab og kalenderdata samt udbredelsen af Exchange-godkendelsesændringer. |
+| HTTP 429 | Graph begrænser antallet af forespørgsler. OS2display-operatøren kan øge feedets cachevarighed. |
 
-Ask the OS2display operator to check the `feed` logs for the failing operation. Do not share
-credentials, access tokens, raw responses or meeting data in troubleshooting tickets.
+Bed OS2display-operatøren om at kontrollere `feed`-logfilerne for den fejlede handling. Del ikke
+loginoplysninger, adgangstokens, rå svar eller mødedata i supportsager.
 
-## Microsoft references
+## Microsoft-referencer
 
 - [List group members](https://learn.microsoft.com/en-us/graph/api/group-list-members?view=graph-rest-1.0)
 - [List places](https://learn.microsoft.com/en-us/graph/api/place-list?view=graph-rest-1.0)
