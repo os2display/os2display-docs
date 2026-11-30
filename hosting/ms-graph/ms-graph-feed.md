@@ -18,7 +18,6 @@ the Graph permissions below. These must be **application permissions** with admi
 | `GroupMember.Read.All` | Reading the configured group's direct members. |
 | `User.ReadBasic.All` | Reading user members' `mail` and `displayName`. |
 | `Place.Read.All` | Reading the room directory and confirming group members are actual rooms. |
-| `Member.Read.Hidden` | Additionally required only when the configured group has hidden membership. |
 
 Calendar access requires one of these Exchange authorization approaches:
 
@@ -30,12 +29,7 @@ Calendar access requires one of these Exchange authorization approaches:
 Do not grant unscoped Entra `Calendars.Read` when using Exchange Application RBAC; Entra and Exchange
 grants are additive, so an unscoped Entra grant can bypass the Exchange scope.
 
-For app registration, consent, Exchange scoping, and instructions for safely handling the
-credentials, see the [Microsoft 365 administrator guide](./ms-graph-microsoft-admin.md).
-
-Room mailboxes may remove meeting subjects during calendar processing. The feed displays `Optaget`
-when the subject is missing. For the optional subject setting and its privacy implications, see the
-[administrator guide](./ms-graph-microsoft-admin.md).
+For instractions on app registration, consent, Exchange scoping see the danish **Microsoft 365-administratorvejledning: Os2display Graph-kalenderfeed** that is available at [os2display.os2.eu/hosting](https://os2display.os2.eu/hosting).
 
 ### Room selection through an M365 group
 
@@ -49,7 +43,7 @@ Members are matched by email address, case-insensitively, against `/places/micro
 Only actual room mailboxes belonging to the group are offered in the slide's room dropdown.
 Ordinary users and other directory objects are excluded. An empty group produces an empty dropdown,
 not a fallback to all rooms. Missing member email properties cause a configuration error; check
-member-property read permissions. Hidden group membership additionally requires `Member.Read.Hidden`.
+member-property read permissions.
 
 Group membership controls selection, not calendar permissions. Exchange access restrictions must
 still allow reading the selected room mailboxes.
