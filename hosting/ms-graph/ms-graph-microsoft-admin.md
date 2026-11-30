@@ -25,8 +25,8 @@ Gruppen må gerne være tom, men så tilbyder OS2display ingen lokaler.
    bruges i organisationen, skal du vælge **Accounts in this organizational directory only**. Dette
    feed kræver ingen redirect URI.
 3. Notér **Directory (tenant) ID** og **Application (client) ID** fra siden Overview.
-4. Gå til **Certificates & secrets → Client secrets**, og opret en hemmelighed. Gem dens **Value**
-   sikkert, når den oprettes. Det er ikke dens **Secret ID**, og værdien kan ikke ses igen senere.
+4. Gå til **Certificates & secrets → Client secrets**, og opret et secret. Gem dets **Value**
+   sikkert, når det oprettes. Det er ikke dets **Secret ID**, og værdien kan ikke ses igen senere.
 5. Notér udløbsdatoen, og udpeg en ansvarlig for rotation. Feedet understøtter i øjeblikket en
    client secret, ikke godkendelse med certifikat eller managed identity.
 
@@ -118,7 +118,7 @@ For `Application Calendars.Read` skal `InScope` være `True` for lokalet og `Fal
 uvedkommende postkasse. **Denne cmdlet medregner ikke rettigheder, der er tildelt separat i Entra.**
 Gennemgå disse rettigheder, og test faktiske Graph-kalenderopslag med appen: Et godkendt lokale skal
 kunne læses, mens adgang til en uvedkommende postkasse skal afvises. Log ikke adgangstokens,
-hemmeligheder eller kalenderindhold. Microsoft oplyser, at ændringer i Exchange-godkendelse kan
+secrets eller kalenderindhold. Microsoft oplyser, at ændringer i Exchange-godkendelse kan
 tage 30 minutter til to timer om at slå igennem, selvom test-cmdletten omgår denne cache.
 
 ## 5. Beslut, hvad der må vises på skærme
@@ -151,7 +151,7 @@ Giv OS2display-administratoren følgende fire værdier via en godkendt sikker ka
 | --- | --- |
 | Directory (tenant) ID | Entra-katalogets tenant-ID |
 | Application (client) ID | Applikations-ID'et fra applikationsregistreringen |
-| Client Secret | Hemmelighedens **Value** |
+| Client Secret | Værdien af secretet |
 | M365 Group object ID | Object ID for gruppen, der bruges til at udvælge lokaler |
 
 OS2display-administratoren opretter en **MS Graph kalender**-feedkilde, gemmer værdierne, vælger de
@@ -162,19 +162,17 @@ adgang til en uvedkommende postkasse afvises som beskrevet ovenfor.
 Resultater fra gruppe- og lokaleopslag gemmes i cachen i op til en time, kalenderdata som standard i
 fem minutter og tokens indtil kort før udløb. Ændringer i Exchange-godkendelse kan tage længere tid
 om at slå igennem.
-Aftal eventuel rydning af cache med OS2display-operatøren; se
-[vejledningen til feedkonfiguration](./ms-graph-feed.md).
 
-Rotér hemmeligheden, før den udløber: Opret en erstatning, send dens værdi sikkert til
-OS2display-administratoren, opdatér feedkilden, kontrollér at den virker, og tilbagekald derefter
-den gamle hemmelighed. Hvis en hemmelighed bliver eksponeret, skal den tilbagekaldes hurtigt, og
+Rotér secretet, før det udløber: Opret en erstatning, send dets værdi sikkert til
+OS2display-administratoren, opdatér feedkilden, kontrollér at det virker, og tilbagekald derefter
+det gamle secret. Hvis et secret bliver eksponeret, skal det tilbagekaldes hurtigt, og
 organisationens procedure for sikkerhedshændelser skal følges.
 
 ## Fejlfinding
 
 | Symptom | Kontrollér |
 | --- | --- |
-| Tokenforespørgsel mislykkes med `invalid_client` | Client ID, hemmelighedens **Value**, udløbsdato og tenant-ID. |
+| Tokenforespørgsel mislykkes med `invalid_client` | Client ID, secretets **Value**, udløbsdato og tenant-ID. |
 | Ingen lokaler vises, eller lokaleopslaget mislykkes | Gruppens Object ID, direkte medlemskab, gruppe-/bruger-/Places-rettigheder og samtykke. Kontrollér `mail` for hvert brugermedlem og medlemskab i lokalkataloget. En tom gruppe er tilladt, men giver ingen lokaler. |
 | Lokaler vises, men kalenderopslag fejler med HTTP 403 | Kalenderrettighed, effektiv Exchange-afgrænsning, andre politikker og udbredelse af ændringer. Kontrollér et faktisk opslag i kalenderen for et lokale. |
 | Møder vises som `Optaget` | Kontrollér følsomhedsmarkeringen `private`, emnet og lokalekalenderens behandlingsindstillinger. |
