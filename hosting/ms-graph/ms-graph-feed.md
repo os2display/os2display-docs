@@ -7,57 +7,35 @@ can be used with the calendar template.
 The feed type needs **no environment variables** — everything is per tenant and stored encrypted in
 the feed source's secrets.
 
-## What you need in Azure/Entra ID
+## Entra application and permissions
 
-Create an **app registration** in the Azure portal (Entra ID → App registrations → New registration).
-It needs no redirect URI; the feed authenticates with the OAuth2 *client credentials* flow, i.e. as
-the application itself with no signed-in user.
+The feed authenticates with the OAuth2 *client credentials* flow, as the application itself with no
+signed-in user. It requires `tenant_id`, `client_id` and `client_secret` in the feed source, plus
+the Graph permissions below. These must be **application permissions** with admin consent:
 
-From the app registration you need three values:
-
-| Secret key      | Where in the portal                                              | Note                                                            |
-| --------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
-| `tenant_id`     | Overview → **Directory (tenant) ID**                              | A GUID. A verified domain name (`contoso.onmicrosoft.com`) works too. |
-| `client_id`     | Overview → **Application (client) ID**                            | This *is* the "App ID" — the portal uses both names for the same GUID. |
-| `client_secret` | Certificates & secrets → New client secret → **Value**            | Copy the *Value*, not the *Secret ID*. It is only shown once and it expires (max 24 months) — the feed stops working when it does. |
-
-### API permissions (application permissions, admin consent required)
-
-| Permission       | Needed for                                                                                    |
-| ---------------- | --------------------------------------------------------------------------------------------- |
+| Permission | Needed for |
+| --- | --- |
 | `GroupMember.Read.All` | Reading the configured group's direct members. |
-| `User.ReadBasic.All` | Reading user members' `mail` and `displayName` rather than limited member IDs. |
-| `Place.Read.All` | Reading the room directory to verify that group members are actual rooms. |
-| `Calendars.Read` | Calendar reading when using the older Exchange application access policy approach. For Exchange Application RBAC, grant the scoped Exchange role instead; see below. |
+| `User.ReadBasic.All` | Reading user members' `mail` and `displayName`. |
+| `Place.Read.All` | Reading the room directory and confirming group members are actual rooms. |
+| `Member.Read.Hidden` | Additionally required only when the configured group has hidden membership. |
 
-Pick **Application permissions**, not Delegated — there is no user in this flow. Then click
-**Grant admin consent**. Do not grant the Entra `Calendars.Read` permission when using scoped
-Exchange Application RBAC instead.
+Calendar access requires one of these Exchange authorization approaches:
 
-> ⚠️ `Calendars.Read` as an Entra application permission grants read access to **every** mailbox in
-> the tenant unless restricted. For new setups, Microsoft recommends scoped Exchange Application
-> RBAC instead of application access policies. Exchange RBAC and Entra grants are additive: an
-> unscoped Entra `Calendars.Read` grant can bypass an RBAC scope. Follow the
-> [administrator guide](./ms-graph-microsoft-admin.md) and test effective access. The following
-> example is for the **older application access policy** approach:
->
-> ```powershell
-> New-DistributionGroup -Name "Display Rooms" -Alias displayrooms -Type Security -Members room1@example.com
-> New-ApplicationAccessPolicy -AppId <client_id> -PolicyScopeGroupId displayrooms@example.com `
->     -AccessRight RestrictAccess -Description "OS2display signage"
-> ```
+- **Recommended for new setups:** the scoped Exchange Application RBAC role `Application
+  Calendars.Read`.
+- **For existing application access policies:** the Microsoft Graph application permission
+  `Calendars.Read`, restricted to the approved room mailboxes by an Exchange access policy.
 
-### Make the room subjects readable
+Do not grant unscoped Entra `Calendars.Read` when using Exchange Application RBAC; Entra and Exchange
+grants are additive, so an unscoped Entra grant can bypass the Exchange scope.
 
-Room mailboxes delete the meeting subject by default, which would leave every event without a title.
-The feed falls back to "Optaget" in that case. To retain the real subject for future invitations,
-subject to privacy approval, run per room mailbox:
+For app registration, consent, Exchange scoping, and instructions for safely handling the
+credentials, see the [Microsoft 365 administrator guide](./ms-graph-microsoft-admin.md).
 
-```powershell
-Set-CalendarProcessing -Identity room1@example.com -DeleteSubject $false -AddOrganizerToSubject $false
-```
-
-Consider whether that is acceptable privacy-wise before putting it on a public screen.
+Room mailboxes may remove meeting subjects during calendar processing. The feed displays `Optaget`
+when the subject is missing. For the optional subject setting and its privacy implications, see the
+[administrator guide](./ms-graph-microsoft-admin.md).
 
 ### Room selection through an M365 group
 
@@ -173,6 +151,6 @@ rooms are available.
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Dropdowns are empty after saving the feed source     | Wrong credentials, missing admin consent, or `Place.Read.All` not granted.            |
 | `token request was rejected … invalid_client`        | Wrong client secret, or the secret has expired.                                       |
-| Rooms list fine but a feed returns no events         | `Calendars.Read` missing, or an application access policy excludes that room mailbox. |
-| All events are titled "Optaget"                      | The room mailbox deletes subjects — see "Make the room subjects readable".            |
+| Rooms list fine but a feed returns no events         | Exchange calendar access is missing, or its scope excludes that room mailbox. |
+| All events are titled "Optaget"                      | The room mailbox removes subjects during calendar processing; see the administrator guide. |
 | HTTP 429 from Graph                                  | Raise `cache_expire_minutes` on the feeds.                                            |
