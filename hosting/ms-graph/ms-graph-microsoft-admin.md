@@ -9,13 +9,11 @@ applikation til OS2displays **MS Graph kalender**-feed.
    i OS2display. Hvis muligt, bør gruppen kun bruges til disse lokaler.
 2. Tilføj lokalepostkasseobjekterne som **direkte medlemmer**. Medlemmer af indlejrede grupper
    medtages ikke.
-3. Kontrollér, at lokalerne vises i Microsoft Graphs lokalkatalog, og at deres medlemsværdier for
+3. Kontrollér, at lokalerne vises i Microsoft Graphs lokalekatalog, og at deres medlemsværdier for
    `mail` stemmer overens med lokalernes e-mailadresser i kataloget. Kontrollér, at hvert brugermedlem har
    en ikke-tom `mail`-værdi: Hvis blot ét brugermedlem mangler en læsbar mailværdi, mislykkes hele
    lokaleopslaget.
 4. Notér gruppens **Object ID** (et GUID) fra Entra ID. Det er ikke gruppens navn eller e-mailadresse.
-
-Gruppen må gerne være tom, men så tilbyder OS2display ingen lokaler.
 
 ## 2. Registrér applikationen
 
