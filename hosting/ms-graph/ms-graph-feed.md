@@ -33,7 +33,11 @@ For instractions on app registration, consent, Exchange scoping see the danish *
 
 ### Room selection through an M365 group
 
-Enter the group's **object ID**, not its name or email address, in the feed source's
+The feed source uses an M365 group to determine which rooms editors can select on calendar slides.
+Only room mailboxes that are direct members of the group are offered; group membership does not
+grant access to their calendars.
+
+To configure this, enter the group's **object ID**, not its name or email address, in the feed source's
 **M365 Group object ID** text field, for example `5391f5f7-111d-4452-a1b8-393b85399721`.
 The ID is required and must be a GUID.
 
