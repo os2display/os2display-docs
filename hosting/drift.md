@@ -12,7 +12,9 @@ Installationen er kun begyndelsen. [os2display-docker-server](https://github.com
 
 ## Opgradering til nye versioner
 
-Opgradering er tre kommandoer — tag altid en backup først, da databasemigreringer ikke kan rulles tilbage:
+1. Sæt det nye versionsnummer i `.env` i variablen `OS2DISPLAY_VERSION_API`.
+
+2. Opgradering er tre kommandoer — tag altid en backup først, da databasemigreringer ikke kan rulles tilbage:
 
 ```bash
 task db:backup   # altid før en opdatering
